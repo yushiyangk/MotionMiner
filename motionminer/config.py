@@ -4,7 +4,8 @@ Configuration and settings for Google Motion Photo Extractor
 """
 
 from dataclasses import dataclass
-from typing import Optional
+from string import Template
+from typing import Optional, Union
 
 @dataclass
 class GifQualitySettings:
@@ -52,8 +53,8 @@ class ExtractionConfig:
     """Configuration for extraction process"""
     input_path: str
     output_photo: bool = False
-    output_photo_path: Optional[str] = None
-    output_path: Optional[str] = None
+    output_photo_path: Union[Template, str, None] = None
+    output_path: Union[Template, str, None] = None
     output_format: str = 'mp4'
     gif_quality: str = 'medium'
     gif_width: int = 480

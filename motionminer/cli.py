@@ -6,6 +6,7 @@ Command line interface for Google Motion Photo Extractor
 import sys
 import argparse
 from pathlib import Path
+from string import Template
 from typing import List, Optional
 
 from .config import ExtractionConfig, GIF_QUALITY_PRESETS, DEFAULT_GIF_QUALITY, DEFAULT_GIF_WIDTH
@@ -31,7 +32,8 @@ class CLI:
         
         parser.add_argument(
             '-o', '--output',
-            help='Output file path (optional, auto-generated if not provided)'
+            metavar='PATH',
+            help='Output file path (optional, auto-generated if not provided, see PATH format below)'
         )
 
         parser.add_argument(
@@ -40,7 +42,7 @@ class CLI:
             nargs='?',
             metavar='PATH',
             const=True,
-            help='Extract a standalone photo and save it to the specified PATH (PATH is optional, auto-generated if not provided)'
+            help='Extract a standalone photo and save it to the specified PATH (PATH is optional, auto-generated if not provided, see PATH format below)'
         )
 
         format_group = parser.add_mutually_exclusive_group()
@@ -117,6 +119,13 @@ class CLI:
     def _get_examples_text(self) -> str:
         """Get examples text for help"""
         return """
+PATH format:
+  $$ literal '$'
+  $p parent directory of the input file
+  $f input filename with extension
+  $n input filename without extension
+  $e input file extension
+
 Examples:
   %(prog)s photo.jpg                            # Extract as MP4
   %(prog)s photo.jpg --gif                      # Extract as GIF (medium quality)
@@ -149,7 +158,17 @@ GIF Quality Options:
             output_photo_path = None
         else:
             output_photo = True
-            output_photo_path = None if parsed_args.photo is True else parsed_args.photo
+            if parsed_args.photo is True:
+                output_photo_path = None
+            elif '$' in parsed_args.photo:
+                output_photo_path = Template(parsed_args.photo)
+            else:
+                output_photo_path = parsed_args.photo
+
+        if parsed_args.output is not None and '$' in parsed_args.output:
+            output_path = Template(parsed_args.output)
+        else:
+            output_path = parsed_args.output
         
         output_format = 'mp4'  # default
         gif_quality = DEFAULT_GIF_QUALITY
@@ -180,7 +199,7 @@ GIF Quality Options:
             input_path=parsed_args.input,
             output_photo=output_photo,
             output_photo_path=output_photo_path,
-            output_path=parsed_args.output,
+            output_path=output_path,
             output_format=output_format,
             gif_quality=gif_quality,
             gif_width=parsed_args.gif_width,

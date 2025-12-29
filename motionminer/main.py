@@ -5,7 +5,8 @@ Google Motion Photo Extractor - Main Application
 
 import sys
 from pathlib import Path
-from typing import List, Optional
+from string import Template
+from typing import List, Optional, Union
 
 from .config import ExtractionConfig, SUPPORTED_IMAGE_EXTENSIONS
 from .cli import CLI
@@ -162,19 +163,33 @@ class MotionPhotoProcessor:
         print(f"\nBatch processing complete: {success_count}/{len(jpg_files)} files processed successfully")
         return 0 if success_count > 0 else 1
     
-    def _get_output_photo_path(self, input_path: Path, output_photo_path: Optional[str]) -> Path:
+    def _get_output_photo_path(self, input_path: Path, output_photo_path: Union[Template, str, None]) -> Path:
         """Get the output path for a standalone photo"""
-        if output_photo_path:
+        if isinstance(output_photo_path, str):
             return Path(output_photo_path)
-        
-        return input_path.with_suffix(f'.photo{input_path.suffix}')  # Use same suffix as input to preserve e.g. jpg/jpeg-variance
+        elif isinstance(output_photo_path, Template):
+            return self._interpolate_output_path_template(input_path, output_photo_path)
+        else:
+            return input_path.with_suffix(f'.photo{input_path.suffix}')  # Use same suffix as input to preserve e.g. jpg/jpeg-variance
     
-    def _get_output_path(self, input_path: Path, output_path: Optional[str], default_ext: str) -> Path:
+    def _get_output_path(self, input_path: Path, output_path: Union[Template, str, None], default_ext: str) -> Path:
         """Get the output path for a file"""
-        if output_path:
+        if isinstance(output_path, str):
             return Path(output_path)
-        
-        return input_path.with_suffix(default_ext)
+        elif isinstance(output_path, Template):
+            return self._interpolate_output_path_template(input_path, output_path)
+        else:
+            return input_path.with_suffix(default_ext)
+    
+    def _interpolate_output_path_template(self, input_path: Path, output_template: Template) -> Path:
+        """Interpolate parts of the input path into the template for the output path"""
+        interpolated_path = output_template.safe_substitute({
+            'p': input_path.parent,
+            'f': input_path.name,
+            'n': input_path.stem,
+            'e': input_path.suffix,
+        })
+        return Path(interpolated_path)
     
     def _cleanup(self) -> None:
         """Clean up temporary files"""
