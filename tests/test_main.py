@@ -7,6 +7,7 @@ import pytest
 import tempfile
 import sys
 from pathlib import Path
+from string import Template
 from unittest.mock import patch, MagicMock, call
 
 from motionminer.main import MotionPhotoProcessor, main
@@ -394,14 +395,24 @@ class TestMotionPhotoProcessor:
                 assert mock_single.call_count == 2
                 mock_print.assert_called()
     
-    def test_get_output_photo_path_with_provided_path(self):
-        """Test _get_output_photo_path with provided output path"""
+    def test_get_output_photo_path_with_simple_path(self):
+        """Test _get_output_photo_path with provided simple output path"""
         input_path = Path('test.jpg')
         output_path = 'custom_output.jpg'
         
         result = self.processor._get_output_photo_path(input_path, output_path)
         
         assert result == Path(output_path)
+    
+    def test_get_output_photo_path_with_template_path(self):
+        """Test _get_output_photo_path with provided template for output path"""
+        input_path = Path('test.jpg')
+        output_path = Template('custom_output.jpg')
+        
+        with patch.object(self.processor, '_interpolate_output_path_template') as mock_interpolate:
+            result = self.processor._get_output_photo_path(input_path, output_path)
+
+            mock_interpolate.assert_called_once_with(input_path, output_path)
     
     def test_get_output_photo_path_auto_generated(self):
         """Test _get_output_photo_path with auto-generated path"""
@@ -411,14 +422,24 @@ class TestMotionPhotoProcessor:
         
         assert result == Path('test.photo.jpg')
     
-    def test_get_output_path_with_provided_path(self):
-        """Test _get_output_path with provided output path"""
+    def test_get_output_path_with_simple_path(self):
+        """Test _get_output_path with provided simple output path"""
         input_path = Path('test.jpg')
         output_path = 'custom_output.mp4'
         
         result = self.processor._get_output_path(input_path, output_path, '.mp4')
         
         assert result == Path(output_path)
+    
+    def test_get_output_path_with_template_path(self):
+        """Test _get_output_path with provided template for output path"""
+        input_path = Path('test.jpg')
+        output_path = Template('custom_output.mp4')
+        
+        with patch.object(self.processor, '_interpolate_output_path_template') as mock_interpolate:
+            result = self.processor._get_output_path(input_path, output_path, '.mp4')
+
+            mock_interpolate.assert_called_once_with(input_path, output_path)
     
     def test_get_output_path_auto_generated(self):
         """Test _get_output_path with auto-generated path"""
@@ -427,6 +448,23 @@ class TestMotionPhotoProcessor:
         result = self.processor._get_output_path(input_path, None, '.mp4')
         
         assert result == Path('test.mp4')
+
+    def test_interpolate_output_path_template(self):
+        """Test _interpolate_output_path_template"""
+        input_path = Path('test.jpg')
+
+        for template, expected in (
+            ('$p', ''),
+            ('$f', 'test.jpg'),
+            ('$n', 'test'),
+            ('$e', 'jpg'),
+            ('$p/$n-output.$e', 'test-output.jpg'),
+        ):
+            output_template = Template(template)
+            
+            result = self.processor._interpolate_output_path_template(input_path, output_template)
+
+            assert result == Path(expected)
     
     def test_cleanup(self):
         """Test _cleanup method"""

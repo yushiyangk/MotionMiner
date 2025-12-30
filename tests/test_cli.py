@@ -7,6 +7,7 @@ import pytest
 import sys
 from unittest.mock import patch, MagicMock
 from pathlib import Path
+from string import Template
 import tempfile
 import os
 
@@ -40,13 +41,25 @@ class TestCLI:
         assert config.batch_mode is False
         assert config.batch_output_dir is None
     
-    def test_parse_args_with_output(self):
-        """Test parsing arguments with output path"""
+    def test_parse_args_with_simple_output_path(self):
+        """Test parsing arguments with a simple output path"""
         args = ['test.jpg', '-o', 'output.mp4']
         config = self.cli.parse_args(args)
         
         assert config.input_path == 'test.jpg'
+        assert isinstance(config.output_path, str)
         assert config.output_path == 'output.mp4'
+        assert config.output_format == 'mp4'  # Should remain mp4
+    
+    def test_parse_args_with_template_output_path(self):
+        """Test parsing arguments with a template output path"""
+        template = '$n-video.mp4'
+        args = ['test.jpg', '-o', template]
+        config = self.cli.parse_args(args)
+        
+        assert config.input_path == 'test.jpg'
+        assert isinstance(config.output_path, Template)
+        assert config.output_path.safe_substitute() == template
         assert config.output_format == 'mp4'  # Should remain mp4
 
     def test_parse_args_photo_without_path(self):
@@ -60,8 +73,8 @@ class TestCLI:
             assert config.output_photo is True
             assert config.output_photo_path is None
 
-    def test_parse_args_photo_with_path(self):
-        """Test --photo flag with optional PATH argument"""
+    def test_parse_args_photo_with_simple_path(self):
+        """Test --photo flag with a simple PATH argument"""
         for args in (
             ['test.jpg', '--photo', 'output.jpg'],
             ['test.jpg', '-p', 'output.jpg'],
@@ -69,7 +82,21 @@ class TestCLI:
             config = self.cli.parse_args(args)
 
             assert config.output_photo is True
+            assert isinstance(config.output_photo_path, str)
             assert config.output_photo_path == 'output.jpg'
+
+    def test_parse_args_photo_with_template_path(self):
+        """Test --photo flag with a template PATH argument"""
+        template = '$n-photo.$e'
+        for args in (
+            ['test.jpg', '--photo', template],
+            ['test.jpg', '-p', template],
+        ):
+            config = self.cli.parse_args(args)
+
+            assert config.output_photo is True
+            assert isinstance(config.output_photo_path, Template)
+            assert config.output_photo_path.safe_substitute() == template
     
     def test_parse_args_gif_output_format_detection(self):
         """Test automatic GIF format detection from output extension"""

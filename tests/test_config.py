@@ -3,6 +3,8 @@
 Unit tests for config.py module
 """
 
+from string import Template
+
 import pytest
 from motionminer.config import (
     GifQualitySettings, 
@@ -105,6 +107,27 @@ class TestExtractionConfig:
         assert config.analyze_only is True
         assert config.batch_mode is True
         assert config.batch_output_dir == 'output_dir'
+    
+    def test_extraction_config_creation_template_paths(self):
+        """Test creating ExtractionConfig with templates for output paths"""
+        config = ExtractionConfig(
+            input_path='test.jpg',
+            output_photo_path=Template('$n-photo.$e'),
+            output_path=Template('$n-video.mp4'),
+        )
+        
+        assert config.input_path == 'test.jpg'
+        assert config.output_photo is False
+        assert isinstance(config.output_photo_path, Template)
+        assert config.output_photo_path.safe_substitute() ==  '$n-photo.$e'
+        assert isinstance(config.output_path, Template)
+        assert config.output_path.safe_substitute() == '$n-video.mp4'
+        assert config.output_format == 'mp4'
+        assert config.gif_quality == 'medium'
+        assert config.gif_width == 480
+        assert config.analyze_only is False
+        assert config.batch_mode is False
+        assert config.batch_output_dir is None
 
 class TestConstants:
     """Test module constants"""
