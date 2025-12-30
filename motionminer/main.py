@@ -187,7 +187,7 @@ class MotionPhotoProcessor:
             'p': input_path.parent,
             'f': input_path.name,
             'n': input_path.stem,
-            'e': input_path.suffix,
+            'e': input_path.suffix[1:],  # omit the dot
         })
         return Path(interpolated_path)
     

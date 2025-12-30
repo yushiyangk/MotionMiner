@@ -124,7 +124,7 @@ PATH format:
   $p parent directory of the input file
   $f input filename with extension
   $n input filename without extension
-  $e input file extension
+  $e input file extension (not including the dot)
 
 Examples:
   %(prog)s photo.jpg                            # Extract as MP4
